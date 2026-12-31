@@ -1,4 +1,4 @@
-# ROS 2 Jazzy + Gazebo Harmonic + PX4 SITL + Micro XRCE-DDS Agent + YOLO
+# ROS 2 Jazzy + Gazebo Harmonic + PX4 SITL + Micro XRCE-DDS Agent + OpenVINS + RTAB-Map
 FROM osrf/ros:jazzy-desktop
 
 ARG PX4_TAG=v1.18.0
@@ -45,11 +45,6 @@ RUN mkdir -p /opt/px4_ros/src \
  && cd /opt/px4_ros && source /opt/ros/jazzy/setup.bash \
  && MAKEFLAGS=-j${JOBS} colcon build --executor sequential --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
  && rm -rf build log
-
-# YOLO di venv terpisah. NumPy < 2 karena rclpy dan OpenCV bawaan ROS dikompilasi untuk NumPy 1.
-RUN python3 -m venv --system-site-packages /opt/yolo \
- && /opt/yolo/bin/pip install --no-cache-dir "numpy==1.26.4" "opencv-python==4.11.0.86" ultralytics==8.4.253 \
- && /opt/yolo/bin/python -c "import cv2, numpy, torch, ultralytics; print(torch.__version__)"
 
 # OpenVINS (odometri kamera + IMU). Resminya hanya sampai Humble: di Jazzy header *.h ini sudah menjadi *.hpp.
 # Perubahan kedua (VioManager.h): aslinya odometri baru terbit setelah drone bergerak, padahal PX4 butuh posisi

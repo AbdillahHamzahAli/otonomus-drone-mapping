@@ -11,10 +11,10 @@ assignees: ''
 **What you expected**
 
 **Steps to reproduce**
-Include the full command, for example `./dronectl trial track:=slalom speed:=4.0`.
+Include the full command, for example `./dronectl trial explore:=true map:=true`.
 
 **Logs**
-The relevant lines from `runs/trial/sim.log` and `runs/trial/race.log`.
+The relevant lines from `runs/trial/sim.log`, `runs/trial/fly.log`, and `runs/trial/map.log`.
 
 **Environment**
 - OS:
