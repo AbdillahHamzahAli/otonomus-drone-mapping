@@ -1,0 +1,9 @@
+# OAK-D Lite. Dipakai model Gazebo (drone.py) dan OpenVINS; kalau diubah, ubah juga openvins/kalibr_imucam_chain.yaml
+width: 640
+height: 480
+hfov: 1.274           # rad
+position: [0.16, 0.0, -0.02]   # lensa warna terhadap base_link (x depan, y kiri, z atas), meter
+pitch_up: 0.0         # rad
+baseline: 0.075       # jarak kamera stereo kiri-kanan, meter; lensa warna di tengahnya
+depth_min: 0.2        # jangkauan depth, meter
+depth_max: 19.1

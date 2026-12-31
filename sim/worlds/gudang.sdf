@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Dibuat oleh scripts/export_gazebo.py dari gudang.blend. Jangan diedit langsung. -->
+<sdf version="1.9">
+  <world name="gudang">
+    <physics type="ode">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>250</real_time_update_rate>
+    </physics>
+    <gravity>0 0 -9.8</gravity>
+    <magnetic_field>6e-06 2.3e-05 -4.2e-05</magnetic_field>
+    <atmosphere type="adiabatic"/>
+    <scene>
+      <grid>false</grid>
+      <ambient>0.45 0.45 0.45 1</ambient>
+      <background>0.6 0.75 0.9 1</background>
+      <shadows>true</shadows>
+    </scene>
+    <spherical_coordinates>
+      <surface_model>EARTH_WGS84</surface_model>
+      <world_frame_orientation>ENU</world_frame_orientation>
+      <latitude_deg>-6.1754</latitude_deg>
+      <longitude_deg>106.8272</longitude_deg>
+      <elevation>10</elevation>
+    </spherical_coordinates>
+    <light name="lampu_0" type="spot">
+      <pose>-11.2500 -6.2000 6.4000 0 0 0</pose>
+      <diffuse>0.9500 0.9025 0.8360 1</diffuse>
+      <specular>0.15 0.15 0.15 1</specular>
+      <attenuation><range>18</range><constant>0.4</constant><linear>0.04</linear><quadratic>0.01</quadratic></attenuation>
+      <spot><inner_angle>1.6</inner_angle><outer_angle>2.7</outer_angle><falloff>1</falloff></spot>
+      <direction>0 0 -1</direction>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light name="lampu_1" type="spot">
+      <pose>-11.2500 0.0000 6.4000 0 0 0</pose>
+      <diffuse>0.9500 0.9025 0.8360 1</diffuse>
+      <specular>0.15 0.15 0.15 1</specular>
+      <attenuation><range>18</range><constant>0.4</constant><linear>0.04</linear><quadratic>0.01</quadratic></attenuation>
+      <spot><inner_angle>1.6</inner_angle><outer_angle>2.7</outer_angle><falloff>1</falloff></spot>
+      <direction>0 0 -1</direction>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light name="lampu_2" type="spot">
+      <pose>-11.2500 6.4000 6.4000 0 0 0</pose>
+      <diffuse>0.9500 0.9025 0.8360 1</diffuse>
+      <specular>0.15 0.15 0.15 1</specular>
+      <attenuation><range>18</range><constant>0.4</constant><linear>0.04</linear><quadratic>0.01</quadratic></attenuation>
+      <spot><inner_angle>1.6</inner_angle><outer_angle>2.7</outer_angle><falloff>1</falloff></spot>
+      <direction>0 0 -1</direction>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light name="lampu_3" type="spot">
+      <pose>-3.7500 -6.2000 6.4000 0 0 0</pose>
+      <diffuse>0.9500 0.9025 0.8360 1</diffuse>
+      <specular>0.15 0.15 0.15 1</specular>
+      <attenuation><range>18</range><constant>0.4</constant><linear>0.04</linear><quadratic>0.01</quadratic></attenuation>
+      <spot><inner_angle>1.6</inner_angle><outer_angle>2.7</outer_angle><falloff>1</falloff></spot>
+      <direction>0 0 -1</direction>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light name="lampu_4" type="spot">
+      <pose>-3.7500 0.0000 6.4000 0 0 0</pose>
+      <diffuse>0.9500 0.9025 0.8360 1</diffuse>
+      <specular>0.15 0.15 0.15 1</specular>
+      <attenuation><range>18</range><constant>0.4</constant><linear>0.04</linear><quadratic>0.01</quadratic></attenuation>
+      <spot><inner_angle>1.6</inner_angle><outer_angle>2.7</outer_angle><falloff>1</falloff></spot>
+      <direction>0 0 -1</direction>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light name="lampu_5" type="spot">
+      <pose>-3.7500 6.4000 6.4000 0 0 0</pose>
+      <diffuse>0.9500 0.9025 0.8360 1</diffuse>
+      <specular>0.15 0.15 0.15 1</specular>
+      <attenuation><range>18</range><constant>0.4</constant><linear>0.04</linear><quadratic>0.01</quadratic></attenuation>
+      <spot><inner_angle>1.6</inner_angle><outer_angle>2.7</outer_angle><falloff>1</falloff></spot>
+      <direction>0 0 -1</direction>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light name="lampu_6" type="spot">
+      <pose>3.7500 -6.2000 6.4000 0 0 0</pose>
+      <diffuse>0.9500 0.9025 0.8360 1</diffuse>
+      <specular>0.15 0.15 0.15 1</specular>
+      <attenuation><range>18</range><constant>0.4</constant><linear>0.04</linear><quadratic>0.01</quadratic></attenuation>
+      <spot><inner_angle>1.6</inner_angle><outer_angle>2.7</outer_angle><falloff>1</falloff></spot>
+      <direction>0 0 -1</direction>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light name="lampu_7" type="spot">
+      <pose>3.7500 0.0000 6.4000 0 0 0</pose>
+      <diffuse>0.9500 0.9025 0.8360 1</diffuse>
+      <specular>0.15 0.15 0.15 1</specular>
+      <attenuation><range>18</range><constant>0.4</constant><linear>0.04</linear><quadratic>0.01</quadratic></attenuation>
+      <spot><inner_angle>1.6</inner_angle><outer_angle>2.7</outer_angle><falloff>1</falloff></spot>
+      <direction>0 0 -1</direction>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light name="lampu_8" type="spot">
+      <pose>3.7500 6.4000 6.4000 0 0 0</pose>
+      <diffuse>0.9500 0.9025 0.8360 1</diffuse>
+      <specular>0.15 0.15 0.15 1</specular>
+      <attenuation><range>18</range><constant>0.4</constant><linear>0.04</linear><quadratic>0.01</quadratic></attenuation>
+      <spot><inner_angle>1.6</inner_angle><outer_angle>2.7</outer_angle><falloff>1</falloff></spot>
+      <direction>0 0 -1</direction>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light name="lampu_9" type="spot">
+      <pose>11.2500 -6.2000 6.4000 0 0 0</pose>
+      <diffuse>0.9500 0.9025 0.8360 1</diffuse>
+      <specular>0.15 0.15 0.15 1</specular>
+      <attenuation><range>18</range><constant>0.4</constant><linear>0.04</linear><quadratic>0.01</quadratic></attenuation>
+      <spot><inner_angle>1.6</inner_angle><outer_angle>2.7</outer_angle><falloff>1</falloff></spot>
+      <direction>0 0 -1</direction>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light name="lampu_10" type="spot">
+      <pose>11.2500 0.0000 6.4000 0 0 0</pose>
+      <diffuse>0.9500 0.9025 0.8360 1</diffuse>
+      <specular>0.15 0.15 0.15 1</specular>
+      <attenuation><range>18</range><constant>0.4</constant><linear>0.04</linear><quadratic>0.01</quadratic></attenuation>
+      <spot><inner_angle>1.6</inner_angle><outer_angle>2.7</outer_angle><falloff>1</falloff></spot>
+      <direction>0 0 -1</direction>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light name="lampu_11" type="spot">
+      <pose>11.2500 6.4000 6.4000 0 0 0</pose>
+      <diffuse>0.9500 0.9025 0.8360 1</diffuse>
+      <specular>0.15 0.15 0.15 1</specular>
+      <attenuation><range>18</range><constant>0.4</constant><linear>0.04</linear><quadratic>0.01</quadratic></attenuation>
+      <spot><inner_angle>1.6</inner_angle><outer_angle>2.7</outer_angle><falloff>1</falloff></spot>
+      <direction>0 0 -1</direction>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <include>
+      <uri>model://gudang</uri>
+    </include>
+  </world>
+</sdf>

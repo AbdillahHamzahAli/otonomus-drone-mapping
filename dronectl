@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Launcher container drone-mapping (ROS 2 Jazzy + Gazebo Harmonic + PX4 + OpenVINS)
+set -euo pipefail
+
+ROOT="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+export ROS_UID="$(id -u)" ROS_GID="$(id -g)"
+export ROS_VIDEO_GID="$(getent group video | cut -d: -f3)"
+export ROS_RENDER_GID="$(getent group render | cut -d: -f3)"
+export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-44}"
+compose=(docker compose -f "$ROOT/docker/compose.yaml")
+
+export ROS_DRI_CARD=/dev/null ROS_DRI_RENDER=/dev/dri
+for node in /sys/class/drm/renderD*; do
+  [[ -e $node && "$(cat "$node/device/vendor")" != 0x10de ]] || continue
+  ROS_DRI_RENDER="/dev/dri/${node##*/}"
+  card="$(ls "$node/device/drm" | grep -m1 '^card' || true)"
+  [[ -n $card ]] && ROS_DRI_CARD="/dev/dri/$card"
+  break
+done
+
+# Kamera dirender Gazebo, jadi NVIDIA adalah default di proyek ini
+case "${ROS_GPU:-nvidia}" in
+  amd|mesa) export LIBGL_ALWAYS_SOFTWARE=0 ;;
+  software) export LIBGL_ALWAYS_SOFTWARE=1 ;;
+  nvidia) compose+=(-f "$ROOT/docker/compose.nvidia.yaml") ;;
+  *) echo "ROS_GPU tidak dikenal: $ROS_GPU (nvidia|amd|software)" >&2; exit 1 ;;
+esac
+
+usage() {
+  cat <<'TXT'
+Pemakaian: ./dronectl [perintah]
+  build                 Kompilasi workspace (jalankan sekali, dan setelah menambah file)
+  test                  Jalankan unit test
+  sim [arg]             Terminal 1: Gazebo + PX4 + VIO   (headless:=true, world:=gudang, nav:=shadow)
+  fly [arg]             Terminal 2: terbang ikuti rute   (speed:=2.0, world:=gudang)
+  map [arg]             Terminal 3: peta 3D RTAB-Map     (headless:=true); mulai sebelum fly
+  cloud [file.db]       Ekspor peta ke .ply dan cetak ketelitiannya
+  trial [arg]           Satu penerbangan otomatis tanpa jendela, cetak galat VIO (argumen sim dan fly, map:=true)
+  view                  Lihat kamera drone
+  shell                 Terminal di dalam container
+  start | stop | status | rebuild
+  <perintah> ...        Perintah lain di container, mis. ./dronectl ros2 topic list
+TXT
+}
+
+start() {
+  mkdir -p "$ROOT/docker/.container-home"
+  if [[ -n "${DISPLAY:-}" ]] && command -v xhost >/dev/null; then
+    xhost +si:localuser:"$(id -un)" >/dev/null
+  fi
+  "${compose[@]}" up -d --no-build 2>&1 | grep -viE 'running|started|created|creating|starting' || true
+}
+
+run() {
+  local flags=()
+  if [[ ! -t 0 || ! -t 1 ]]; then flags=(-T); fi
+  "${compose[@]}" exec "${flags[@]}" ${TRIAL_TIMEOUT:+-e TRIAL_TIMEOUT} \
+    ${TRIAL_BAG:+-e TRIAL_BAG} ${TRIAL_DIR:+-e TRIAL_DIR} drone bash /drone-config/entrypoint.sh "$@"
+}
+
+cmd="${1:-help}"
+if [[ $# -gt 0 ]]; then shift; fi
+case "$cmd" in
+  help|-h|--help) usage ;;
+  start) start ;;
+  stop) "${compose[@]}" down ;;
+  status) "${compose[@]}" ps ;;
+  rebuild) "${compose[@]}" build "$@"; start ;;
+  shell) start; run bash --rcfile /drone-config/bashrc -i ;;
+  build) start; run colcon build --symlink-install "$@" ;;
+  test) start; run python3 -m pytest -q src/drone_mapping/test "$@" ;;
+  sim) start; run ros2 launch drone_mapping sim.launch.py "$@" ;;
+  fly) start; run ros2 launch drone_mapping fly.launch.py "$@" ;;
+  map) start; run ros2 launch drone_mapping map.launch.py "$@" ;;
+  cloud) start; run bash /project/scripts/map_export.sh "$@" ;;
+  trial) start; run bash /project/scripts/trial.sh "$@" ;;
+  view) start; run ros2 run rqt_image_view rqt_image_view /camera/image ;;
+  *) start; run "$cmd" "$@" ;;
+esac

@@ -1,0 +1,30 @@
+%YAML:1.0
+# Turunan dari config/camera.yaml (dicek oleh test)
+cam0:   # kiri
+  T_imu_cam:   # rotasi optik kamera -> badan (FLU) dan posisi kamera di badan
+    - [0.0, 0.0, 1.0, 0.16]
+    - [-1.0, 0.0, 0.0, 0.0375]
+    - [0.0, -1.0, 0.0, -0.02]
+    - [0.0, 0.0, 0.0, 1.0]
+  timeshift_cam_imu: 0.004   # PX4 mencap waktu IMU satu langkah simulasi setelah diukur
+  cam_overlaps: [1]
+  camera_model: pinhole
+  distortion_coeffs: [0.0, 0.0, 0.0, 0.0]
+  distortion_model: radtan
+  intrinsics: [432.4960, 432.4960, 320.0, 240.0]
+  resolution: [640, 480]
+  rostopic: /stereo/left
+cam1:   # kanan
+  T_imu_cam:   # rotasi optik kamera -> badan (FLU) dan posisi kamera di badan
+    - [0.0, 0.0, 1.0, 0.16]
+    - [-1.0, 0.0, 0.0, -0.0375]
+    - [0.0, -1.0, 0.0, -0.02]
+    - [0.0, 0.0, 0.0, 1.0]
+  timeshift_cam_imu: 0.004   # PX4 mencap waktu IMU satu langkah simulasi setelah diukur
+  cam_overlaps: [0]
+  camera_model: pinhole
+  distortion_coeffs: [0.0, 0.0, 0.0, 0.0]
+  distortion_model: radtan
+  intrinsics: [432.4960, 432.4960, 320.0, 240.0]
+  resolution: [640, 480]
+  rostopic: /stereo/right

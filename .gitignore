@@ -1,0 +1,10 @@
+docker/.container-home/
+ws/build/
+ws/install/
+ws/log/
+data/
+runs/
+__pycache__/
+*.pyc
+# dibuat otomatis
+sim/models/x500_oakd/

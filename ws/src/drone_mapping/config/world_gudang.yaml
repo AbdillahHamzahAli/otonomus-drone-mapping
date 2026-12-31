@@ -1,0 +1,13 @@
+# Koordinat Gazebo dalam meter, z dari lantai. Jarak aman ke rak, tiang, dan peti dicek oleh test_world.py.
+start: [-11.0, 0.0]      # menghadap +x; jangan (0, 0), di sana ada tiang
+# Satu putaran di lorong tengah mengelilingi ketiga tiang, lalu mengulang awal lorong pertama dengan arah hadap yang
+# sama. Tanpa ulangan itu loop closure tidak terjadi: kamera tidak pernah melihat pemandangan yang sama dua kali.
+route:
+  - [-11.0, 0.0, 1.8]
+  - [-9.5, -1.6, 1.8]
+  - [10.0, -1.6, 1.8]
+  - [10.0, 1.6, 1.8]
+  - [-9.5, 1.6, 1.8]
+  - [-11.0, 0.0, 1.8]
+  - [-9.5, -1.6, 1.8]
+  - [-3.0, -1.6, 1.8]
