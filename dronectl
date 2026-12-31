@@ -33,9 +33,10 @@ Pemakaian: ./dronectl [perintah]
   test                  Jalankan unit test
   sim [arg]             Terminal 1: Gazebo + PX4 + VIO   (headless:=true, world:=gudang, nav:=shadow)
   fly [arg]             Terminal 2: terbang ikuti rute   (speed:=2.0, world:=gudang)
+  explore [arg]         Terminal 2: jelajah sendiri      (max_time:=900.0, max_height:=4.8)
   map [arg]             Terminal 3: peta 3D RTAB-Map     (headless:=true); mulai sebelum fly
   cloud [file.db]       Ekspor peta ke .ply dan cetak ketelitiannya
-  trial [arg]           Satu penerbangan otomatis tanpa jendela, cetak galat VIO (argumen sim dan fly, map:=true)
+  trial [arg]           Satu penerbangan otomatis tanpa jendela, cetak galat VIO (argumen sim dan fly, map:=true, explore:=true)
   view                  Lihat kamera drone
   shell                 Terminal di dalam container
   start | stop | status | rebuild
@@ -71,6 +72,7 @@ case "$cmd" in
   test) start; run python3 -m pytest -q src/drone_mapping/test "$@" ;;
   sim) start; run ros2 launch drone_mapping sim.launch.py "$@" ;;
   fly) start; run ros2 launch drone_mapping fly.launch.py "$@" ;;
+  explore) start; run ros2 launch drone_mapping explore.launch.py "$@" ;;
   map) start; run ros2 launch drone_mapping map.launch.py "$@" ;;
   cloud) start; run bash /project/scripts/map_export.sh "$@" ;;
   trial) start; run bash /project/scripts/trial.sh "$@" ;;

@@ -21,6 +21,7 @@ setup(
     license='MIT',
     entry_points={'console_scripts': [
         'pilot = drone_mapping.pilot:main',
+        'explorer = drone_mapping.explorer:main',
         'vio_bridge = drone_mapping.vio_bridge:main',
     ]},
 )

@@ -1,22 +1,28 @@
-"""Terbang mengikuti rute: arm, lepas landas, berhenti di tiap titik, mendarat. Mengirim setpoint offboard ke PX4."""
+"""Arm, lepas landas, terbang dari titik ke titik, mendarat. Mengirim setpoint offboard ke PX4.
+
+Titiknya dari file world, atau dari `explorer` kalau parameter world kosong: pilot melayang (HOVER) sampai jalur datang.
+"""
 import math
 
+from nav_msgs.msg import Path
 import numpy as np
 from px4_msgs.msg import (OffboardControlMode, TrajectorySetpoint, VehicleCommand, VehicleLandDetected,
                           VehicleLocalPosition, VehicleStatus)
 import rclpy
 from rclpy.node import Node
-from std_msgs.msg import String
+from std_msgs.msg import Empty, String
 
 from .geometry import ned_enu, wrap, yaw_ned_enu
 from .messages import LATCHED, PX4_QOS, px4_topic
-from .planner import plan_to_point
+from .planner import min_jerk, plan_to_point
 from .world import load_world
 
 RATE = 50.0
-YAW_RATE = 0.6           # rad/s; menoleh pelan supaya VIO tidak kehilangan titik acuan
 POSITION_TIMEOUT = 0.3   # detik tanpa posisi valid sebelum penerbangan dihentikan
 ARRIVED = 0.3            # meter
+BRAKING = 2.5            # m/s^2 saat jalur dibatalkan
+HOVER_TIMEOUT = 15.0     # detik menunggu jalur sebelum mendarat, kalau explorer mati
+FLYING = ('TAKEOFF', 'HOVER', 'ROUTE')
 
 
 class Pilot(Node):
@@ -25,7 +31,12 @@ class Pilot(Node):
         self.speed = self.declare_parameter('speed', 2.0).value
         # Drone butuh waktu untuk miring, jadi percepatan dikirim sedikit lebih awal
         self.lead = self.declare_parameter('accel_lead', 0.2).value
-        self.route = load_world(self.declare_parameter('world', '').value).local_route
+        self.turn_speed = self.declare_parameter('yaw_rate', 0.6).value     # rad/s; terlalu cepat mengganggu VIO
+        world = self.declare_parameter('world', '').value
+        self.exploring = not world
+        self.route = [] if self.exploring else list(load_world(world).local_route)
+        self.height = self.declare_parameter('takeoff_height', 1.8).value if self.exploring else self.route[0][2]
+        self.final_yaw = None      # arah hadap di titik terakhir
 
         self.pos = self.vel = None
         self.pos_time = 0.0
@@ -39,6 +50,7 @@ class Pilot(Node):
         self.traj = None
         self.traj_start = 0.0
         self.leg = 0
+        self.hover_since = 0.0
         self.last_request = -10.0
         self.ticks = 0
 
@@ -48,6 +60,9 @@ class Pilot(Node):
                                  lambda m: setattr(self, 'status', m), PX4_QOS)
         self.create_subscription(VehicleLandDetected, px4_topic('out', 'vehicle_land_detected', VehicleLandDetected),
                                  lambda m: setattr(self, 'landed', m.landed), PX4_QOS)
+        if self.exploring:
+            self.create_subscription(Path, 'explore/path', self.on_path, 10)
+            self.create_subscription(Empty, 'explore/finished', self.on_finished, 10)
 
         self.mode_pub = self.create_publisher(OffboardControlMode,
                                               px4_topic('in', 'offboard_control_mode', OffboardControlMode), 10)
@@ -104,14 +119,14 @@ class Pilot(Node):
     def tick(self):
         if self.pos is None or self.status is None:
             return
-        if self.state in ('TAKEOFF', 'ROUTE') and self.now() - self.pos_time > POSITION_TIMEOUT:
+        if self.state in FLYING and self.now() - self.pos_time > POSITION_TIMEOUT:
             self.get_logger().error('posisi hilang, mendarat')
             self.land()
         previous_yaw = self.yaw
         getattr(self, f'do_{self.state.lower()}')()
         self.yaw_rate += 0.3 * (wrap(self.yaw - previous_yaw) * RATE - self.yaw_rate)
         # Saat PX4 mendarat sendiri, setpoint dari sini melawannya: drone tertahan di dekat lantai lalu naik lagi
-        if self.state in ('WAIT', 'TAKEOFF', 'ROUTE') or self.state == 'LAND' and self.offboard:
+        if self.state in ('WAIT', *FLYING) or self.state == 'LAND' and self.offboard:
             self.send_setpoint()
 
     def do_wait(self):
@@ -122,9 +137,8 @@ class Pilot(Node):
             return
         armed = self.status.arming_state == VehicleStatus.ARMING_STATE_ARMED
         if self.offboard and armed:
-            first = self.route[0]
             self.start(plan_to_point(self.pos, np.zeros(3), np.zeros(3),
-                                     [self.pos[0], self.pos[1], first[2]], speed=self.speed))
+                                     [self.pos[0], self.pos[1], self.height], speed=self.speed))
             self.set_state('TAKEOFF')
         elif self.now() - self.last_request > 1.0:
             self.last_request = self.now()
@@ -135,18 +149,48 @@ class Pilot(Node):
 
     def do_takeoff(self):
         if self.follow() and self.arrived():
+            self.traj = None
+            self.hover() if self.exploring else self.set_state('ROUTE')
+
+    def hover(self):
+        self.hover_since = self.now()
+        self.set_state('HOVER')
+
+    def do_hover(self):
+        if self.now() - self.hover_since > HOVER_TIMEOUT:
+            self.get_logger().error('tidak ada jalur dari explorer, mendarat')
+            self.land()
+
+    def on_path(self, msg):
+        """Jalur baru, atau jalur kosong = berhenti sekarang juga."""
+        if self.state == 'ROUTE' and not msg.poses:
+            speed = np.linalg.norm(self.ref_vel)
+            duration = max(speed / BRAKING, 0.6)
+            self.start(min_jerk([self.ref_pos, self.ref_pos + self.ref_vel * duration / 2],
+                                [self.ref_vel, np.zeros(3)], [duration], self.ref_acc))
+            self.route, self.leg, self.final_yaw = self.route[:self.leg + 1], self.leg, None
+        elif self.state == 'HOVER' and msg.poses:
+            self.route = [np.array([p.pose.position.x, p.pose.position.y, p.pose.position.z]) for p in msg.poses]
+            q = msg.poses[-1].pose.orientation
+            self.leg, self.final_yaw = 0, 2 * math.atan2(q.z, q.w)
             self.set_state('ROUTE')
+
+    def on_finished(self, _):
+        if self.state == 'HOVER':
+            self.land()
 
     def do_route(self):
         """Tiap ruas: hadapkan kamera ke titik berikutnya, terbang ke sana, berhenti."""
         if self.traj is not None:
             if self.follow() and self.arrived():
                 self.traj = None
-                self.get_logger().info(f'titik {self.leg + 1}/{len(self.route)} tercapai')
+                if not self.exploring:
+                    self.get_logger().info(f'titik {self.leg + 1}/{len(self.route)} tercapai')
                 self.leg += 1
             return
         if self.leg == len(self.route):
-            self.land()
+            if self.final_yaw is None or self.turn_to(self.final_yaw):
+                self.hover() if self.exploring else self.land()
             return
         target = self.route[self.leg]
         offset = target - self.ref_pos
@@ -189,7 +233,7 @@ class Pilot(Node):
     def turn_to(self, target):
         """True jika sudah menghadap `target`."""
         error = wrap(target - self.yaw)
-        self.yaw = wrap(self.yaw + np.clip(error, -YAW_RATE / RATE, YAW_RATE / RATE))
+        self.yaw = wrap(self.yaw + np.clip(error, -self.turn_speed / RATE, self.turn_speed / RATE))
         return abs(error) < 0.01 and abs(wrap(self.yaw_measured - target)) < 0.1
 
 

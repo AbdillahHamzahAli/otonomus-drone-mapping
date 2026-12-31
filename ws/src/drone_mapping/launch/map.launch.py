@@ -22,6 +22,8 @@ RTABMAP = {
     'RGBD/LinearUpdate': '0.1', 'RGBD/AngularUpdate': '0.1',   # tidak menambah titik saat drone diam
     'RGBD/CreateOccupancyGrid': 'true',
     'Mem/UseOdomGravity': 'true',          # VIO tahu arah gravitasi, jadi peta tidak boleh miring
+    # Rak-rak di gudang mirip: tolak loop closure yang sedikit cocoknya atau bertentangan dengan jalur VIO
+    'Vis/MinInliers': '50', 'RGBD/OptimizeMaxError': '1.0',
     'Grid/3D': 'true', 'Grid/CellSize': '0.05',
     'Grid/RangeMax': '6.0',                # meter; depth OAK-D asli makin kasar di atas ini
 }
@@ -50,7 +52,7 @@ def setup(context):
     ]
     if LaunchConfiguration('headless').perform(context).lower() not in ('true', '1'):
         nodes.append(Node(package='rtabmap_viz', executable='rtabmap_viz', namespace='rtabmap', output='log',
-                          parameters=[frames]))
+                          parameters=[{**frames, 'wait_for_transform': 1.0}]))
     return nodes
 
 
