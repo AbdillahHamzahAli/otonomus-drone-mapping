@@ -78,9 +78,10 @@ use_aruco: false
 num_aruco: 1024
 downsize_aruco: true
 
-up_msckf_sigma_px: 1
+# Gambar simulasi bersih: jejak titik meleset sekitar 0,1 piksel. Di kamera nyata mulai lagi dari 1
+up_msckf_sigma_px: 0.3
 up_msckf_chi2_multipler: 1
-up_slam_sigma_px: 1
+up_slam_sigma_px: 0.3
 up_slam_chi2_multipler: 1
 up_aruco_sigma_px: 1
 up_aruco_chi2_multipler: 1
