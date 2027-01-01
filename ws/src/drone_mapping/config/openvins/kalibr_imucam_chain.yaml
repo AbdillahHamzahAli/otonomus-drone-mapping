@@ -11,7 +11,7 @@ cam0:   # kiri
   camera_model: pinhole
   distortion_coeffs: [0.0, 0.0, 0.0, 0.0]
   distortion_model: radtan
-  intrinsics: [432.4960, 432.4960, 320.0, 240.0]
+  intrinsics: [432.4960, 432.4960, 319.5, 239.5]   # setengah piksel meleset = drone terasa naik 1 mm tiap meter maju
   resolution: [640, 480]
   rostopic: /stereo/left
 cam1:   # kanan
@@ -25,6 +25,6 @@ cam1:   # kanan
   camera_model: pinhole
   distortion_coeffs: [0.0, 0.0, 0.0, 0.0]
   distortion_model: radtan
-  intrinsics: [432.4960, 432.4960, 320.0, 240.0]
+  intrinsics: [432.4960, 432.4960, 319.5, 239.5]   # setengah piksel meleset = drone terasa naik 1 mm tiap meter maju
   resolution: [640, 480]
   rostopic: /stereo/right

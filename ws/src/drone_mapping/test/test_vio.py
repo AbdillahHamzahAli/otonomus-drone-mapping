@@ -26,7 +26,7 @@ def test_openvins_cameras_match_the_model(name, topic, side):
     T = np.array(cam['T_imu_cam'])
     assert np.allclose(T[:3, :3], camera.body_from_optical, atol=1e-5)
     assert np.allclose(T[:3, 3], camera.offset + [0, side * params['baseline'], 0])
-    assert np.allclose(cam['intrinsics'], [camera.focal, camera.focal, 320, 240], atol=1e-3)
+    assert np.allclose(cam['intrinsics'], [camera.focal, camera.focal, 319.5, 239.5], atol=1e-3)
     assert cam['resolution'] == [camera.width, camera.height] and cam['rostopic'] == topic
     sensor = ET.fromstring(model_sdf(params)).find(f'.//sensor[topic="{topic}"]')
     assert float(sensor.findtext('pose').split()[1]) == pytest.approx(side * params['baseline'])

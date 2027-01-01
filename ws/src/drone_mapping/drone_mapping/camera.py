@@ -22,6 +22,11 @@ class Camera:
         return cls(width, height, width / 2 / math.tan(hfov / 2), np.array(position, dtype=float),
                    body_from_camera @ camera_from_optical)
 
+    @property
+    def center(self):
+        """Titik tengah gambar. Piksel 0 berpusat di 0, jadi tengahnya 319,5 dan bukan 320 untuk lebar 640."""
+        return (self.width - 1) / 2, (self.height - 1) / 2
+
     def pose_in_world(self, position, rotation):
         """Posisi kamera dan rotasi optik->dunia dari pose base_link."""
         return position + rotation @ self.offset, rotation @ self.body_from_optical
@@ -30,8 +35,8 @@ class Camera:
         """Titik dunia -> piksel. Titik di belakang kamera menjadi NaN."""
         p = (np.asarray(points) - cam_pos) @ cam_rot
         z = np.where(p[:, 2] > 0.05, p[:, 2], np.nan)
-        return np.stack([self.focal * p[:, 0] / z + self.width / 2,
-                         self.focal * p[:, 1] / z + self.height / 2], axis=1)
+        return np.stack([self.focal * p[:, 0] / z + self.center[0],
+                         self.focal * p[:, 1] / z + self.center[1]], axis=1)
 
     def inside(self, pixels, margin=0.0):
         with np.errstate(invalid='ignore'):

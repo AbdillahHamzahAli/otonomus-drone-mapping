@@ -33,8 +33,8 @@ class Explorer(Node):
         u, v = np.meshgrid(np.arange(PIXEL_STEP // 2, self.camera.width, PIXEL_STEP),
                            np.arange(PIXEL_STEP // 2, self.camera.height, PIXEL_STEP))
         self.pixels = (v.ravel(), u.ravel())
-        self.rays = np.column_stack([(u.ravel() - self.camera.width / 2) / self.camera.focal,
-                                     (v.ravel() - self.camera.height / 2) / self.camera.focal, np.ones(u.size)])
+        self.rays = np.column_stack([(u.ravel() - self.camera.center[0]) / self.camera.focal,
+                                     (v.ravel() - self.camera.center[1]) / self.camera.focal, np.ones(u.size)])
 
         self.voxels = VoxelMap()
         self.image = None
