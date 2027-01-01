@@ -61,11 +61,14 @@ for i in $(seq "$limit"); do
 done
 grep -E 'status: [^HR]|tercapai|tujuan|JELAJAH|terhalang|hilang|tidak ada jalur|Error|error' "$out/fly.log" | sed -E 's/^\[([a-z_A-Z.]+-[0-9]+)\] \[[A-Z]+\] \[([0-9.]+)\] /\2 /'
 grep -E 'VIO hilang|VIO pulih' "$out/sim.log"
+# Dinilai sebelum dihentikan: node Python kadang mencetak Traceback saat menerima SIGINT
+failed=
+if grep -qE 'posisi hilang|tidak ada jalur|Traceback' "$out/fly.log" || ! grep -q 'status: DONE' "$out/fly.log"; then failed=1; fi
 stop "$fly"; fly=
 stop "$map"; map=
 stop "$bag"; bag=
 [[ -n $mapping ]] && bash /project/scripts/map_export.sh "$out/map/rtabmap.db"
 python3 /project/scripts/nav_error.py "$out/bag"
-if grep -qE 'posisi hilang|tidak ada jalur|Traceback' "$out/fly.log" || ! grep -q 'status: DONE' "$out/fly.log"; then
+if [[ -n $failed ]]; then
   echo "TIDAK SELESAI, lihat $out/*.log"; exit 1
 fi
