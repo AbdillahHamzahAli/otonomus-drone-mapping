@@ -81,14 +81,14 @@
 
 ![The 3D map of the warehouse: three racks with blue, green, and white crates, loose stacks of crates, and two walls][map]
 
-_The map from one exploration flight of 8 minutes. The roof and the two nearest walls are cut away in this picture. White
+_The map from one exploration flight of 7.5 minutes. The roof and the two nearest walls are cut away in this picture. White
 areas on the floor were not seen._
 
 The drone starts in a 30 × 20 × 8 m warehouse that it knows nothing about. It looks around, flies to the place that shows the
 most new space, and repeats this. It has **no GPS, magnetometer, or barometer**: its position comes from a stereo camera
 and an IMU. It can also fly a [fixed route](#fixed-route).
 
-In the last three full explorations the drone visited 56 or 57 places in 6 to 7.5 minutes, flew back, and landed, see
+In the last three full explorations the drone visited 53 to 56 places in 6 to 7 minutes, flew back, and landed, see
 [Results](#results).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -126,18 +126,17 @@ flew back, and landed:
 
 | Flight | Exploring | Distance | Largest position error | Median map error | Without correction | Map points within 10 cm |
 |---|---|---|---|---|---|---|
-| 1 | 441 s | 287 m | 0.74 m | 6.3 cm | 8.5 cm | 74% |
-| 2 | 373 s | 226 m | 0.65 m | 6.0 cm | 7.4 cm | 74% |
-| 3 | 380 s | 258 m | 0.72 m | 7.4 cm | 13 cm | 65% |
+| 1 | 406 s | 276 m | 0.37 m | 4.0 cm | 4.6 cm | 92% |
+| 2 | 425 s | 263 m | 0.86 m | 3.3 cm | 6.7 cm | 92% |
+| 3 | 355 s | 219 m | 0.54 m | 3.5 cm | 6.3 cm | 85% |
 
-The map error is the distance from a map point to the nearest surface of the warehouse model. The flights mapped 35 to 40%
+The map error is the distance from a map point to the nearest surface of the warehouse model. The flights mapped 39 to 43%
 of the surface of that model, which also counts faces that no camera can see, such as the outside of the walls.
 
-![The map from above, colored by its error. Without the correction large parts are 30 cm or more off, with it most are far less.][map-error]
+![The map from above, colored by its error. Without the correction many racks and crates are 30 cm or more off, with it nearly all are close to 0 cm.][map-error]
 
-_Flight 1 from above, without the roof and the floor. Gray is the real warehouse. On the left, the height had drifted by up to
-0.6 m, so parts of the floor float and show up in red. On the right, RTAB-Map has corrected the drift at places that the drone
-saw again._
+_Flight 2 from above, without the roof and the floor. Gray is the real warehouse. On the left, the heading had drifted, so the
+map is turned a little. On the right, RTAB-Map has corrected the drift at places that the drone saw again._
 
 The [fixed route](#fixed-route) is shorter, so the position drifts less. One flight per row, on 25 December 2026 with earlier
 RTAB-Map settings:
@@ -147,10 +146,13 @@ RTAB-Map settings:
 | 2 m/s | 60 m | 0.23 m | 2.7 cm | 94% |
 | 1 m/s | 61 m | 0.86 m | 4.5 cm | 73% |
 
-**Earlier failures:** of four full explorations on 1 January before the last fixes, one ended early because `explorer` crashed,
-and one landed with a bent map, because RTAB-Map had confused two places that look alike. Both causes are fixed. On 25
-December, OpenVINS lost the position after 11 minutes in the air. This has not happened again, but its cause was not found,
-and no flight since then lasted that long.
+**Known limit:** the explorer keeps 0.55 m away from obstacles, but the position can be further off than that, as in flight 2.
+On 25 December a drone hit a stack of pallets this way after 10 minutes in the air, with the position up to 0.9 m off. The
+OpenVINS settings are better now, but no flight since then lasted that long.
+
+**Earlier versions:** of four full explorations on 1 January, one ended early because `explorer` crashed, and one landed with a
+bent map, because RTAB-Map had confused two places that look alike. Both causes are fixed. The next three all finished, with
+a median map error of 6.0 to 7.4 cm.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -323,6 +325,9 @@ TRIAL_BAG=stereo ./dronectl trial    # 18 MB per second; TRIAL_BAG=full adds col
 - The racks look alike, so two different places can match in hundreds of points. `map.launch.py` therefore drops every match
   that contradicts the OpenVINS path (`Optimizer/Robust`). This only works with a realistic `odom_tf_linear_variance`: if it is
   too small, correct matches are dropped as well.
+- The noise values for OpenVINS fit the simulation, which has clean images and an IMU without bias. Measure them again for a
+  real drone, see `config/openvins/`.
+- The center of a 640 × 480 image is at (319.5, 239.5). With (320, 240) the drone seems to climb 1 mm per meter forward.
 - `sim` writes the Gazebo model to `sim/models/x500_oakd` from `drone.py` and `config/camera.yaml`. Edit those two files, not
   the model.
 - OpenVINS officially supports ROS 2 only up to Humble. `docker/Dockerfile` patches it for Jazzy, and also makes it publish
@@ -345,8 +350,8 @@ TRIAL_BAG=stereo ./dronectl trial    # 18 MB per second; TRIAL_BAG=full adds col
 - [x] Drift correction in the map when a place is seen again
 - [x] Choice of the next view and paths around obstacles
 - [x] Full exploration of the warehouse with return and landing
-- [ ] Explorations longer than 10 minutes without losing the position
-- [ ] Less height drift of OpenVINS
+- [ ] Position errors that always stay below the margin to obstacles
+- [ ] Explorations longer than 10 minutes
 - [ ] Depth noise like on a real OAK-D Lite
 
 See the [open issues](https://github.com/AbdillahHamzahAli/otonomus-drone-mapping/issues) for proposed features and known issues.
