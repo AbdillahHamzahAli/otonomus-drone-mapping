@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1330 860" font-family="Excalifont, 'Comic Sans MS', sans-serif"><rect width="1330" height="860" fill="#fff"/>
+<rect x="40" y="80" width="210" height="750" rx="20" fill="#ffec99" stroke="#e67700" stroke-width="2.5"/>
+<text x="145.0" y="425.5" font-size="26" fill="#1e1e1e" text-anchor="middle">Gazebo</text>
+<text x="145.0" y="456.5" font-size="19" fill="#343a40" text-anchor="middle">x500 drone</text>
+<text x="145.0" y="481.5" font-size="19" fill="#343a40" text-anchor="middle">OAK-D Lite camera</text>
+<text x="145.0" y="506.5" font-size="19" fill="#343a40" text-anchor="middle">warehouse</text>
+<rect x="370" y="80" width="250" height="160" rx="20" fill="#a5d8ff" stroke="#1971c2" stroke-width="2.5"/>
+<text x="495.0" y="130.5" font-size="26" fill="#1e1e1e" text-anchor="middle">explorer</text>
+<text x="495.0" y="161.5" font-size="19" fill="#343a40" text-anchor="middle">marks seen space</text>
+<text x="495.0" y="186.5" font-size="19" fill="#343a40" text-anchor="middle">in a 3D grid, picks</text>
+<text x="495.0" y="211.5" font-size="19" fill="#343a40" text-anchor="middle">the next view</text>
+<rect x="720" y="80" width="220" height="160" rx="20" fill="#a5d8ff" stroke="#1971c2" stroke-width="2.5"/>
+<text x="830.0" y="143.0" font-size="26" fill="#1e1e1e" text-anchor="middle">pilot</text>
+<text x="830.0" y="174.0" font-size="19" fill="#343a40" text-anchor="middle">takes off, follows</text>
+<text x="830.0" y="199.0" font-size="19" fill="#343a40" text-anchor="middle">the path, lands</text>
+<rect x="1070" y="80" width="220" height="160" rx="20" fill="#d0bfff" stroke="#6741d9" stroke-width="2.5"/>
+<text x="1180.0" y="143.0" font-size="26" fill="#1e1e1e" text-anchor="middle">PX4 SITL</text>
+<text x="1180.0" y="174.0" font-size="19" fill="#343a40" text-anchor="middle">flies the</text>
+<text x="1180.0" y="199.0" font-size="19" fill="#343a40" text-anchor="middle">setpoints</text>
+<rect x="370" y="350" width="920" height="100" rx="20" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2.5"/>
+<text x="830.0" y="395.5" font-size="26" fill="#1e1e1e" text-anchor="middle">OpenVINS</text>
+<text x="830.0" y="426.5" font-size="19" fill="#343a40" text-anchor="middle">estimates the drone pose from the stereo images and the IMU, no GPS</text>
+<rect x="370" y="560" width="920" height="100" rx="20" fill="#99e9f2" stroke="#0c8599" stroke-width="2.5"/>
+<text x="830.0" y="605.5" font-size="26" fill="#1e1e1e" text-anchor="middle">RTAB-Map</text>
+<text x="830.0" y="636.5" font-size="19" fill="#343a40" text-anchor="middle">builds the colored 3D map and corrects it when a place is seen again</text>
+<rect x="370" y="740" width="920" height="90" rx="20" fill="#e9ecef" stroke="#495057" stroke-width="2.5" stroke-dasharray="10 8"/>
+<text x="830.0" y="780.5" font-size="26" fill="#1e1e1e" text-anchor="middle">nav_error.py, map_error.py</text>
+<text x="830.0" y="811.5" font-size="19" fill="#343a40" text-anchor="middle">measure the errors after the flight, never steer the drone</text>
+<polyline points="1180,76 1180,40 145,40 145,76" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="138.0,61.0 145,76 152.0,61.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="662" y="30" font-size="19" fill="#1e1e1e" text-anchor="middle">motors</text>
+<polyline points="254,160 366,160" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="351.0,167.0 366,160 351.0,153.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="310" y="148" font-size="19" fill="#1e1e1e" text-anchor="middle">depth</text>
+<polyline points="624,160 716,160" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="701.0,167.0 716,160 701.0,153.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="670" y="148" font-size="19" fill="#1e1e1e" text-anchor="middle">path</text>
+<polyline points="944,135 1066,135" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="1051.0,142.0 1066,135 1051.0,128.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1005" y="123" font-size="19" fill="#1e1e1e" text-anchor="middle">setpoints</text>
+<polyline points="1066,185 944,185" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="959.0,178.0 944,185 959.0,192.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1005" y="211" font-size="19" fill="#1e1e1e" text-anchor="middle">position</text>
+<polyline points="495,346 495,244" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="502.0,259.0 495,244 488.0,259.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="507" y="302" font-size="19" fill="#1e1e1e" text-anchor="start">drone pose</text>
+<polyline points="1125,346 1125,244" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="1132.0,259.0 1125,244 1118.0,259.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1113" y="302" font-size="19" fill="#1e1e1e" text-anchor="end">drone pose</text>
+<polyline points="1235,244 1235,346" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="1228.0,331.0 1235,346 1242.0,331.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1247" y="302" font-size="19" fill="#1e1e1e" text-anchor="start">IMU</text>
+<polyline points="254,400 366,400" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="351.0,407.0 366,400 351.0,393.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="310" y="388" font-size="19" fill="#1e1e1e" text-anchor="middle">stereo</text>
+<polyline points="830,454 830,556" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="823.0,541.0 830,556 837.0,541.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="842" y="512" font-size="19" fill="#1e1e1e" text-anchor="start">drone pose</text>
+<polyline points="254,610 366,610" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="351.0,617.0 366,610 351.0,603.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="310" y="598" font-size="19" fill="#1e1e1e" text-anchor="middle">color, depth</text>
+<polyline points="254,785 366,785" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="9 7"/>
+<polyline points="351.0,792.0 366,785 351.0,778.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="310" y="773" font-size="19" fill="#1e1e1e" text-anchor="middle">true pose</text>
+</svg>

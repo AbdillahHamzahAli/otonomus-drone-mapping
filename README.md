@@ -1,97 +1,427 @@
-# Drone Mapping
+<a id="readme-top"></a>
 
-3D mapping of an indoor space with a simulated drone that uses only a stereo-depth camera and an IMU. No GPS,
-magnetometer, or barometer.
+<!-- PROJECT SHIELDS -->
+[![Contributors][contributors-shield]][contributors-url]
+[![Forks][forks-shield]][forks-url]
+[![Stargazers][stars-shield]][stars-url]
+[![Issues][issues-shield]][issues-url]
+[![MIT License][license-shield]][license-url]
 
-**Status:** the drone explores an unknown warehouse on its own, builds a colored 3D map of it, flies back, and lands. It
-can also fly a fixed route.
 
+
+<!-- PROJECT LOGO -->
+<br />
+<div align="center">
+  <a href="https://github.com/AbdillahHamzahAli/otonomus-drone-mapping">
+    <img src="images/logo.png" alt="Logo: a quadcopter above a map made of green blocks" width="80" height="80">
+  </a>
+
+<h3 align="center">Autonomous Drone Mapping</h3>
+
+  <p align="center">
+    A simulated drone that explores a warehouse and builds a colored 3D map of it, using only a stereo-depth camera and an IMU.
+    <br />
+    <a href="#usage"><strong>Explore the docs »</strong></a>
+    <br />
+    <br />
+    <a href="#about-the-project">View Map</a>
+    &middot;
+    <a href="https://github.com/AbdillahHamzahAli/otonomus-drone-mapping/issues/new?labels=bug&template=bug-report---.md">Report Bug</a>
+    &middot;
+    <a href="https://github.com/AbdillahHamzahAli/otonomus-drone-mapping/issues/new?labels=enhancement&template=feature-request---.md">Request Feature</a>
+  </p>
+</div>
+
+
+
+<!-- TABLE OF CONTENTS -->
+<details>
+  <summary>Table of Contents</summary>
+  <ol>
+    <li>
+      <a href="#about-the-project">About The Project</a>
+      <ul>
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="#the-drone">The Drone</a></li>
+        <li><a href="#results">Results</a></li>
+        <li><a href="#built-with">Built With</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#getting-started">Getting Started</a>
+      <ul>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#installation">Installation</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#usage">Usage</a>
+      <ul>
+        <li><a href="#exploring">Exploring</a></li>
+        <li><a href="#fixed-route">Fixed Route</a></li>
+        <li><a href="#exporting-the-map">Exporting the Map</a></li>
+        <li><a href="#automated-trials">Automated Trials</a></li>
+        <li><a href="#topics">Topics</a></li>
+        <li><a href="#project-structure">Project Structure</a></li>
+        <li><a href="#technical-notes">Technical Notes</a></li>
+      </ul>
+    </li>
+    <li><a href="#roadmap">Roadmap</a></li>
+    <li><a href="#contributing">Contributing</a></li>
+    <li><a href="#license">License</a></li>
+    <li><a href="#contact">Contact</a></li>
+    <li><a href="#acknowledgments">Acknowledgments</a></li>
+  </ol>
+</details>
+
+
+
+<!-- ABOUT THE PROJECT -->
+## About The Project
+
+![The 3D map of the warehouse: three racks with blue, green, and white crates, loose stacks of crates, and two walls][map]
+
+_The map from one exploration flight of 7.5 minutes. The roof and the two nearest walls are cut away in this picture. White
+areas on the floor were not seen._
+
+The drone starts in a 30 × 20 × 8 m warehouse that it knows nothing about. It looks around, flies to the place that shows the
+most new space, and repeats this. It has **no GPS, magnetometer, or barometer**: its position comes from a stereo camera
+and an IMU. It can also fly a [fixed route](#fixed-route).
+
+In the last full exploration the drone visited 57 places in 449 s, flew back, and landed, see [Results](#results).
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+### How It Works
+
+![Data flow: Gazebo sends stereo images to OpenVINS, depth to the explorer, and color and depth to RTAB-Map. OpenVINS combines the images with the IMU and sends the drone pose to PX4, the explorer, and RTAB-Map. The explorer sends a path to the pilot, the pilot sends setpoints to PX4, and PX4 drives the motors in Gazebo.][how-it-works]
+
+- **Own position** comes from [OpenVINS](https://github.com/rpng/open_vins), which combines the stereo images with the IMU.
+  It slowly drifts.
+- **The map** comes from [RTAB-Map](https://github.com/introlab/rtabmap). When the drone sees a place again, RTAB-Map corrects
+  the drift in the map. PX4 never receives this correction, so the position it flies on does not jump.
+- **The next view** comes from `explorer`, which keeps its own grid of unknown, free, and occupied cells, see
+  [Exploring](#exploring).
+- **The errors** are measured after the flight with the true position from Gazebo, which the flight system never sees.
+
+### The Drone
+
+PX4's x500 with an OAK-D Lite in front.
+
+| | |
+|---|---|
+| Stereo pair | gray, 640 × 480 at 30 Hz, 73° wide, 7.5 cm apart, for the position |
+| Color and depth | 640 × 480 at 30 Hz, 73° wide, depth from 0.2 to 19.1 m, for the map |
+| IMU | the simulated one in PX4 |
+
+The simulated depth has no noise, unlike a real OAK-D Lite, so a real map would be less accurate.
+
+### Results
+
+One flight per row, with the default world and `nav:=vio`:
+
+| Flight | Distance | Largest position error | Median map error | Map points within 10 cm |
+|---|---|---|---|---|
+| Full exploration, 2 m/s (1 January 2027) | 294 m | 0.81 m | 4.6 cm | 84% |
+| Fixed route, 2 m/s (25 December 2026) | 60 m | 0.23 m | 2.7 cm | 94% |
+| Fixed route, 1 m/s (25 December 2026) | 61 m | 0.86 m | 4.5 cm | 73% |
+
+The map error is the distance from a map point to the nearest surface of the warehouse model. The full exploration mapped 43%
+of the surface of that model, which also counts faces that no camera can see, such as the outside of the walls.
+
+![The map from above, colored by its error. Without the correction the racks and crates are up to 30 cm or more off, with it most are blue, close to 0 cm.][map-error]
+
+_The full exploration from above, without the roof and the floor. Gray is the real warehouse. When the drone sees a place again,
+RTAB-Map corrects the drift, which lowers the median error from 10 to 4.6 cm._
+
+**Known limits:** the full exploration above is the only one completed so far with the current version. With an earlier
+version, OpenVINS lost the position after 11 minutes in the air. The drone then landed where it was, and the map was unusable.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+### Built With
+
+* [![ROS 2][ROS2-shield]][ROS2-url]
+* [![Gazebo][Gazebo-shield]][Gazebo-url]
+* [![PX4][PX4-shield]][PX4-url]
+* [![OpenVINS][OpenVINS-shield]][OpenVINS-url]
+* [![RTAB-Map][RTABMap-shield]][RTABMap-url]
+* [![Python][Python-shield]][Python-url]
+* [![Docker][Docker-shield]][Docker-url]
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+<!-- GETTING STARTED -->
+## Getting Started
+
+Everything runs inside one Docker container, so ROS 2, Gazebo, and PX4 do not need to be installed on your machine.
+
+### Prerequisites
+
+* Linux with an X11 or XWayland desktop
+* An NVIDIA GPU with its driver (tested on an RTX 3050 Laptop, 4 GB)
+* About 12 GB of free disk space for the image, plus up to 1 GB for each recorded map
+* Docker with Compose, the NVIDIA Container Toolkit, and `xhost`. On Arch Linux:
+  ```sh
+  sudo pacman -S docker docker-compose nvidia-container-toolkit xorg-xhost
+  sudo nvidia-ctk runtime configure --runtime=docker
+  sudo systemctl enable --now docker
+  sudo systemctl restart docker
+  ```
+
+### Installation
+
+1. Clone the repo
+   ```sh
+   git clone https://github.com/AbdillahHamzahAli/otonomus-drone-mapping.git
+   cd otonomus-drone-mapping
+   ```
+2. Build the image. This compiles PX4 and only needs to be done once.
+   ```sh
+   ./dronectl rebuild
+   ```
+3. Build the ROS 2 workspace
+   ```sh
+   ./dronectl build
+   ```
+4. Check the installation
+   ```sh
+   ./dronectl test
+   ```
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+<!-- USAGE EXAMPLES -->
 ## Usage
 
-Everything runs in one Docker container.
-
 ```sh
-./dronectl rebuild  # build the image, only once
-./dronectl build    # build the ROS 2 workspace
-./dronectl test
-
 ./dronectl sim      # terminal 1: Gazebo + PX4 + OpenVINS, wait for "Ready for takeoff"
 ./dronectl map      # terminal 2: build the 3D map, start it before flying
-./dronectl explore  # terminal 3: explore until nothing new is left, fly back, and land
-./dronectl fly      # or instead: fly the fixed route
-./dronectl cloud    # after stopping map: export it to runs/map/*.ply and print its accuracy
-
-./dronectl trial explore:=true map:=true    # all of it without a window, results in runs/trial
+./dronectl explore  # terminal 3: explore, fly back, and land
+./dronectl view     # optional: color image of the drone's camera
 ```
+
+`map` overwrites `runs/map/rtabmap.db`, so move the folder first if you want to keep the last map. To fly again, stop `sim`
+with Ctrl+C and start it again, so the drone returns to the start.
 
 | Argument | Default | For | Meaning |
 |---|---|---|---|
-| `world:=<name>` | `gudang` | `sim`, `fly` | `sim/worlds/<name>.sdf` with `config/world_<name>.yaml` |
-| `nav:=shadow` | `vio` | `sim` | fly on GPS with VIO alongside, only for tuning VIO |
-| `speed:=1.5` | `2.0` | `fly`, `explore` | top speed, m/s |
+| `speed:=1.5` | `2.0` | `explore`, `fly` | top speed, m/s |
 | `max_height:=4.0` | `4.8` | `explore` | highest flying height, m |
 | `max_time:=300.0` | `900.0` | `explore` | fly back after this many seconds even if unfinished |
 | `headless:=true` | `false` | `sim`, `map` | no window |
+| `world:=<name>` | `gudang` | `sim`, `fly` | `sim/worlds/<name>.sdf` with `config/world_<name>.yaml` |
+| `nav:=shadow` | `vio` | `sim` | fly on GPS with OpenVINS alongside, only for tuning OpenVINS |
 
-`TRIAL_BAG=stereo ./dronectl trial` also records the stereo pair to `runs/trial/bag`, so that VIO settings can be tried
-without flying (`scripts/replay_vio.sh`). `TRIAL_BAG=full` adds color and depth. `scripts/batch.sh 3 speed:=2.0` repeats a
-flight and writes one line each to `runs/batch.tsv`.
+Run `./dronectl help` for all commands. The command-line output is in Indonesian.
 
-## Drone
+### Exploring
 
-PX4's x500 with an OAK-D Lite in front. The position comes from the stereo pair and the IMU (OpenVINS); the color and
-depth images are meant for the map.
-
-| Topic | Contents |
-|---|---|
-| `/stereo/left`, `/stereo/right` | gray, 640 x 480 at 30 Hz, 73° wide, 7.5 cm apart |
-| `/camera/image` | color, 640 x 480 at 30 Hz, 73° wide |
-| `/camera/depth_image` | distance in meters (`32FC1`), 0.2-19.1 m, same pixels and time as the color image |
-| `/camera/camera_info` | intrinsics |
-| `/vio/odometry` | OpenVINS pose |
-| `/ground_truth` | true pose from Gazebo, only for measuring errors |
-
-The simulated depth has no noise, unlike a real OAK-D Lite.
-
-## Map
-
-RTAB-Map combines the depth images with the VIO pose (TF `odom` -> `base_link`) and corrects the drift when the drone sees
-a place again (TF `map` -> `odom`). The correction only changes the map: PX4 keeps flying on VIO, so its position never
-jumps. `scripts/map_error.py` measures the distance from each map point to the surface of the warehouse model.
-
-A loop closure needs the same view twice, so the route ends by repeating the start of the first aisle.
-
-## Exploration
-
-`explorer` keeps its own grid of 20 cm cells: unknown, free, or occupied. It uses the VIO frame, the one the drone flies
-in, because the RTAB-Map frame jumps when a loop closes. Each time the drone stops, it scores up to 400 reachable places in
-36 directions by the unknown volume they would show, discounted by the time to get there, and flies to the best one.
+`explorer` divides the space into cells of 20 cm that are unknown, free, or occupied. Each time the drone stops, it scores up
+to 400 reachable places in 36 directions by the unknown volume they would show, discounted by the time to get there, and
+flies to the best one.
 
 - Paths only cross cells that were seen to be free, with a margin of 0.55 m to obstacles and 0.2 m to unknown cells.
 - While flying, the path ahead is checked against new images. If something is in the way, the drone brakes and replans.
-- It is done when no place would show more than 12 m3 of new space.
+- It is done when no place would show more than 12 m³ of new space.
 - The 1.2 m around the takeoff point is assumed to be free, because the camera cannot see it.
+- If the position is lost, the drone lands where it is.
 
-## Structure
+### Fixed Route
+
+```sh
+./dronectl fly      # terminal 3, instead of explore
+```
+
+The route is a list of points in `ws/src/drone_mapping/config/world_gudang.yaml`. It ends by repeating the start of the first
+aisle, because RTAB-Map can only correct the drift when it sees the same view twice. After a change, `./dronectl test` checks
+that the route keeps its distance to the racks, pillars, and crates.
+
+### Exporting the Map
+
+```sh
+./dronectl cloud    # after stopping map with Ctrl+C
+```
+
+This writes `runs/map/peta_cloud.ply`, which opens in CloudCompare or MeshLab, and the same map without the drift correction.
+It also prints the accuracy of both: the distance from each map point to the surface of the warehouse model.
+
+### Automated Trials
+
+Fly once without a window and print the position and map errors:
+
+```sh
+./dronectl trial map:=true                  # fixed route
+./dronectl trial explore:=true map:=true    # exploration
+scripts/batch.sh 3 speed:=2.0               # 3 flights, one line each in runs/batch.tsv
+```
+
+The results are in `runs/trial` and overwrite the last ones. `TRIAL_DIR=/project/runs/<name>` selects another folder.
+
+To try OpenVINS settings without flying, record the stereo images once and replay them:
+
+```sh
+TRIAL_BAG=stereo ./dronectl trial    # 18 MB per second; TRIAL_BAG=full adds color and depth, about 85 MB per second
+./dronectl bash /project/scripts/replay_vio.sh /project/runs/trial/bag num_pts=350
+```
+
+### Topics
+
+| Topic | Contents |
+|---|---|
+| `/stereo/left`, `/stereo/right` | gray images for OpenVINS |
+| `/camera/image` | color image |
+| `/camera/depth_image` | distance in meters (`32FC1`), same pixels and time as the color image |
+| `/camera/camera_info` | intrinsics |
+| `/vio/odometry` | pose from OpenVINS |
+| `/explore/path` | path from `explorer` to `pilot` |
+| `/ground_truth` | true pose from Gazebo, only for measuring errors |
+
+### Project Structure
 
 | Path | Contents |
 |---|---|
+| `dronectl` | launcher for every command |
+| `docker/` | image and container environment |
 | `ws/src/drone_mapping/drone_mapping/pilot.py` | takes off, follows a route or the paths from `explorer`, lands |
 | `ws/src/drone_mapping/drone_mapping/explorer.py` | exploration node |
 | `ws/src/drone_mapping/drone_mapping/voxel_map.py`, `explore.py` | grid map, choice of the next view, path search |
-| `ws/src/drone_mapping/drone_mapping/vio_bridge.py` | PX4 IMU to OpenVINS, VIO pose back to PX4 |
-| `ws/src/drone_mapping/launch/map.launch.py` | RTAB-Map and its settings |
+| `ws/src/drone_mapping/drone_mapping/vio_bridge.py` | PX4 IMU to OpenVINS, pose back to PX4 |
 | `ws/src/drone_mapping/drone_mapping/drone.py` | the drone model: x500 plus camera |
-| `ws/src/drone_mapping/config/camera.yaml` | camera position, field of view, depth range |
-| `ws/src/drone_mapping/config/world_gudang.yaml` | start position and route |
-| `sim/worlds/gudang.sdf`, `sim/models/gudang/` | 30 x 20 x 8 m warehouse, exported from Blender; do not edit |
-| `scripts/` | automated flight, position error, VIO replay |
+| `ws/src/drone_mapping/launch/map.launch.py` | RTAB-Map and its settings |
+| `ws/src/drone_mapping/config/` | camera, OpenVINS settings, start position and route |
+| `sim/worlds/gudang.sdf`, `sim/models/gudang/` | the warehouse, exported from Blender; do not edit |
+| `scripts/` | automated trials, position and map errors, OpenVINS replay |
 
-- All code uses ENU coordinates. NED only appears in messages to and from PX4.
-- The VIO map starts at zero where the drone starts, facing +x.
+### Technical Notes
+
+- All code uses ENU coordinates. PX4's NED frame only appears when messages are exchanged with PX4.
+- The OpenVINS position starts at zero where the drone starts, facing +x.
+- `explorer` works in the OpenVINS frame, the one the drone flies in, because the RTAB-Map frame jumps when a place is seen
+  again.
+- The racks look alike, so `map.launch.py` only accepts a seen-again place with many matching points that does not contradict
+  the OpenVINS path.
+- `sim` writes the Gazebo model to `sim/models/x500_oakd` from `drone.py` and `config/camera.yaml`. Edit those two files, not
+  the model.
+- OpenVINS officially supports ROS 2 only up to Humble. `docker/Dockerfile` patches it for Jazzy, and also makes it publish
+  its position before the drone first moves, because PX4 needs a position to take off.
+- PX4 saves its parameters between sessions, so each `nav` mode in `sim.launch.py` sets every parameter it relies on.
+- While landing, PX4 writes its own setpoints to the topic that `pilot.py` uses. The pilot must stop sending once PX4 is in
+  land mode, otherwise the drone hovers instead of landing.
+- The PX4 version and the `px4_msgs` branch in `docker/Dockerfile` must match.
 - Do not run another PX4 simulation at the same time: both would use the same port (UDP 8888).
 
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+<!-- ROADMAP -->
+## Roadmap
+
+- [x] Flight without GPS
+- [x] Colored 3D map along a fixed route
+- [x] Drift correction in the map when a place is seen again
+- [x] Choice of the next view and paths around obstacles
+- [x] Full exploration of the warehouse with return and landing
+- [ ] Proof over many flights that the full exploration is reliable
+- [ ] Depth noise like on a real OAK-D Lite
+
+See the [open issues](https://github.com/AbdillahHamzahAli/otonomus-drone-mapping/issues) for proposed features and known issues.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+<!-- CONTRIBUTING -->
+## Contributing
+
+Contributions are **greatly appreciated**. If you have a suggestion, fork the repo and create a pull request, or open an
+issue with the tag "enhancement".
+
+1. Fork the Project
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
+3. Run the tests (`./dronectl test`) and at least one flight (`./dronectl trial map:=true`)
+4. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
+5. Push to the Branch (`git push origin feature/AmazingFeature`)
+6. Open a Pull Request
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+### Top contributors:
+
+<a href="https://github.com/AbdillahHamzahAli/otonomus-drone-mapping/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=AbdillahHamzahAli/otonomus-drone-mapping" alt="contrib.rocks image" />
+</a>
+
+
+
+<!-- LICENSE -->
 ## License
 
-MIT, see [`LICENSE`](LICENSE). The x500 and OAK-D Lite models come from
-[PX4-gazebo-models](https://github.com/PX4/PX4-gazebo-models).
+Distributed under the MIT License. See [`LICENSE`](LICENSE) for more information.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+<!-- CONTACT -->
+## Contact
+
+Hamzah Ali Abdillah - [@AbdillahHamzahAli](https://github.com/AbdillahHamzahAli)
+
+Project Link: [https://github.com/AbdillahHamzahAli/otonomus-drone-mapping](https://github.com/AbdillahHamzahAli/otonomus-drone-mapping)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+<!-- ACKNOWLEDGMENTS -->
+## Acknowledgments
+
+* [PX4-gazebo-models](https://github.com/PX4/PX4-gazebo-models), the x500 and OAK-D Lite models
+* [OpenVINS](https://github.com/rpng/open_vins), the position from the stereo images and the IMU
+* [RTAB-Map](https://github.com/introlab/rtabmap), the 3D map
+* [Micro XRCE-DDS Agent](https://github.com/eProsima/Micro-XRCE-DDS-Agent), the bridge between PX4 and ROS 2
+* [Autonomous Racing Drone](https://github.com/AbdillahHamzahAli/autonomous-racing-drone), the project this one grew out of
+* [Best-README-Template](https://github.com/othneildrew/Best-README-Template)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+<!-- MARKDOWN LINKS & IMAGES -->
+[contributors-shield]: https://img.shields.io/github/contributors/AbdillahHamzahAli/otonomus-drone-mapping.svg?style=for-the-badge
+[contributors-url]: https://github.com/AbdillahHamzahAli/otonomus-drone-mapping/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/AbdillahHamzahAli/otonomus-drone-mapping.svg?style=for-the-badge
+[forks-url]: https://github.com/AbdillahHamzahAli/otonomus-drone-mapping/network/members
+[stars-shield]: https://img.shields.io/github/stars/AbdillahHamzahAli/otonomus-drone-mapping.svg?style=for-the-badge
+[stars-url]: https://github.com/AbdillahHamzahAli/otonomus-drone-mapping/stargazers
+[issues-shield]: https://img.shields.io/github/issues/AbdillahHamzahAli/otonomus-drone-mapping.svg?style=for-the-badge
+[issues-url]: https://github.com/AbdillahHamzahAli/otonomus-drone-mapping/issues
+[license-shield]: https://img.shields.io/github/license/AbdillahHamzahAli/otonomus-drone-mapping.svg?style=for-the-badge
+[license-url]: https://github.com/AbdillahHamzahAli/otonomus-drone-mapping/blob/main/LICENSE
+[map]: images/map.webp
+[map-error]: images/map-error.png
+[how-it-works]: images/how-it-works.png
+[ROS2-shield]: https://img.shields.io/badge/ROS_2_Jazzy-22314E?style=for-the-badge&logo=ros&logoColor=white
+[ROS2-url]: https://docs.ros.org/en/jazzy/
+[Gazebo-shield]: https://img.shields.io/badge/Gazebo_Harmonic-F58113?style=for-the-badge&logo=gazebo&logoColor=white
+[Gazebo-url]: https://gazebosim.org/
+[PX4-shield]: https://img.shields.io/badge/PX4_v1.18-0A1E3C?style=for-the-badge
+[PX4-url]: https://px4.io/
+[OpenVINS-shield]: https://img.shields.io/badge/OpenVINS-2F9E44?style=for-the-badge
+[OpenVINS-url]: https://docs.openvins.com/
+[RTABMap-shield]: https://img.shields.io/badge/RTAB--Map-0C8599?style=for-the-badge
+[RTABMap-url]: https://introlab.github.io/rtabmap/
+[Python-shield]: https://img.shields.io/badge/Python_3.12-3776AB?style=for-the-badge&logo=python&logoColor=white
+[Python-url]: https://www.python.org/
+[Docker-shield]: https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white
+[Docker-url]: https://www.docker.com/
