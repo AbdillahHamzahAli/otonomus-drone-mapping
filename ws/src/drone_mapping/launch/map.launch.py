@@ -24,6 +24,8 @@ RTABMAP = {
     'Mem/UseOdomGravity': 'true',          # VIO tahu arah gravitasi, jadi peta tidak boleh miring
     # Rak-rak di gudang mirip: tolak loop closure yang sedikit cocoknya atau bertentangan dengan jalur VIO
     'Vis/MinInliers': '50', 'RGBD/OptimizeMaxError': '1.0',
+    # Rak kembar bisa cocok di ratusan titik padahal salah tempat. Ini membuang yang bertentangan dengan jalur VIO
+    'Optimizer/Robust': 'true',
     'Grid/3D': 'true', 'Grid/CellSize': '0.05',
     'Grid/RangeMax': '6.0',                # meter; depth OAK-D asli makin kasar di atas ini
 }
@@ -48,7 +50,8 @@ def setup(context):
                          ('rgb/camera_info', '/camera/camera_info')]),
         Node(package='rtabmap_slam', executable='rtabmap', namespace='rtabmap', output='screen', arguments=['-d'],
              parameters=[{**frames, **RTABMAP, 'database_path': str(database), 'wait_for_transform': 0.3,
-                          'odom_tf_linear_variance': 1e-4, 'odom_tf_angular_variance': 1e-5}]),
+                          # Per ruas. Lebih kecil = VIO dianggap terlalu teliti, koreksi yang benar ikut dibuang
+                          'odom_tf_linear_variance': 1e-3, 'odom_tf_angular_variance': 1e-4}]),
     ]
     if LaunchConfiguration('headless').perform(context).lower() not in ('true', '1'):
         nodes.append(Node(package='rtabmap_viz', executable='rtabmap_viz', namespace='rtabmap', output='log',
