@@ -130,7 +130,8 @@ class Planner:
             j = next(j for j in range(len(points) - 1, i, -1) if j == i + 1 or self.clear(points[i], points[j]))
             path.append(points[j])
             i = j
-        if self.clear(self.position, path[min(1, len(path) - 1)]):
+        # Kotak drone sendiri tetap dikirim: tujuannya bisa di tempat yang sama, hanya dengan arah hadap lain
+        if len(path) > 1 and self.clear(self.position, path[1]):
             path = path[1:]
         return np.array([self.position, *path])
 

@@ -95,3 +95,12 @@ def test_an_obstacle_on_the_path_is_noticed_but_leaving_it_is_allowed():
     close = np.array([2.6, 0, 0])
     assert path_blocked(voxels, np.linspace(close, [5.0, 0, 0], 20), close)
     assert not path_blocked(voxels, np.linspace(close, [0.0, 0, 0], 20), close)
+
+
+def test_path_to_the_cell_of_the_drone_is_not_empty(start):
+    """Tujuan di tempat yang sama dengan arah hadap lain: pernah menjatuhkan explorer di tengah penerbangan."""
+    voxels, position = start
+    planner = Planner(voxels, position, (1.0, 3.0))
+    path = planner.path_to(planner.start)
+    assert len(path) == 2
+    assert np.linalg.norm(path[-1] - position) < SIZE * 2
