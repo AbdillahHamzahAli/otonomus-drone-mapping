@@ -13,9 +13,6 @@ BODY_HALF_HEIGHT = 0.24
 
 CAMERA_FRAME = 'camera_optical'   # frame gambar warna dan depth: z ke depan, x ke kanan, y ke bawah
 
-# Letak lensa pada model 3D OAK-D Lite
-LENS = (0.01233, -0.03, 0.01878)
-
 
 def _stereo_camera(name, y, camera):
     """Kamera abu-abu untuk VIO, seperti OV7251 pada OAK-D Lite."""
@@ -34,9 +31,12 @@ def _stereo_camera(name, y, camera):
 
 
 def model_sdf(camera):
-    """camera = isi config/camera.yaml. Gambar warna dan depth sejajar piksel demi piksel, seperti keluaran OAK-D."""
+    """camera = isi config/camera.yaml. Gambar warna dan depth sejajar piksel demi piksel, seperti keluaran OAK-D.
+
+    Kameranya sengaja tidak terlihat: model 3D OAK-D Lite di sekeliling lensa membuat Gazebo mengirim gambar warna dan
+    depth yang kosong setiap kali drone menghadap diagonal (sekitar 45, 135, 225, dan 315 derajat).
+    """
     x, y, z = camera['position']
-    lx, ly, lz = LENS
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <!-- Dibuat oleh drone.py. Jangan diedit langsung. -->
 <sdf version="1.9">
@@ -48,10 +48,6 @@ def model_sdf(camera):
         <mass>0.061</mass>
         <inertia><ixx>4.608e-05</ixx><iyy>5.542e-06</iyy><izz>4.365e-05</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
       </inertial>
-      <visual name="housing">
-        <pose>{-lx} {-ly} {-lz} 0 0 0</pose>
-        <geometry><mesh><uri>model://OakD-Lite/meshes/OakDLite.dae</uri></mesh></geometry>
-      </visual>
       <sensor name="oakd" type="rgbd_camera">
         <topic>/camera</topic>
         <gz_frame_id>{CAMERA_FRAME}</gz_frame_id>
