@@ -88,7 +88,7 @@ The drone starts in a 30 × 20 × 8 m warehouse that it knows nothing about. It 
 most new space, and repeats this. It has **no GPS, magnetometer, or barometer**: its position comes from a stereo camera
 and an IMU. It can also fly a [fixed route](#fixed-route).
 
-In the last three full explorations the drone visited 53 to 56 places in 6 to 7 minutes, flew back, and landed, see
+In the last four full explorations the drone visited 50 to 58 places in 6 to 12 minutes, flew back, and landed, see
 [Results](#results).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -97,12 +97,12 @@ In the last three full explorations the drone visited 53 to 56 places in 6 to 7 
 
 ### How It Works
 
-![Data flow: Gazebo sends stereo images to OpenVINS, depth to the explorer, and color and depth to RTAB-Map. OpenVINS combines the images with the IMU and sends the drone pose to PX4, the explorer, and RTAB-Map. The explorer sends a path to the pilot, the pilot sends setpoints to PX4, and PX4 drives the motors in Gazebo.][how-it-works]
+![Data flow: Gazebo sends stereo images to OpenVINS, depth to the explorer, and color and depth to RTAB-Map. OpenVINS combines the images with the IMU and sends the drone pose to PX4, the explorer, and RTAB-Map. RTAB-Map sends the corrected poses of old places to the explorer. The explorer sends a path to the pilot, the pilot sends setpoints to PX4, and PX4 drives the motors in Gazebo.][how-it-works]
 
 - **Own position** comes from [OpenVINS](https://github.com/rpng/open_vins), which combines the stereo images with the IMU.
   It slowly drifts.
 - **The map** comes from [RTAB-Map](https://github.com/introlab/rtabmap). When the drone sees a place again, RTAB-Map corrects
-  the drift in the map. PX4 never receives this correction, so the position it flies on does not jump.
+  the drift in the map and tells `explorer`. PX4 never receives this correction, so the position it flies on does not jump.
 - **The next view** comes from `explorer`, which keeps its own grid of unknown, free, and occupied cells, see
   [Exploring](#exploring).
 - **The errors** are measured after the flight with the true position from Gazebo, which the flight system never sees.
@@ -121,21 +121,23 @@ The simulated depth has no noise, unlike a real OAK-D Lite, so a real map would 
 
 ### Results
 
-Three full explorations in a row with the current version, at 2 m/s, on 1 January 2027. In all three the drone finished,
-flew back, and landed:
+Four full explorations in a row with the current version, on 2 January 2027. In all four the drone finished, flew back, and
+landed:
 
-| Flight | Exploring | Distance | Largest position error | Median map error | Without correction | Map points within 10 cm |
-|---|---|---|---|---|---|---|
-| 1 | 406 s | 276 m | 0.37 m | 4.0 cm | 4.6 cm | 92% |
-| 2 | 425 s | 263 m | 0.86 m | 3.3 cm | 6.7 cm | 92% |
-| 3 | 355 s | 219 m | 0.54 m | 3.5 cm | 6.3 cm | 85% |
+| Flight | Top speed | Exploring | Distance | Largest position error | Median map error | Without correction | Map points within 10 cm | Smallest gap to an obstacle |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 2 m/s | 412 s | 263 m | 0.39 m | 2.8 cm | 3.7 cm | 98% | 0.28 m |
+| 2 | 2 m/s | 371 s | 256 m | 0.79 m | 3.9 cm | 6.3 cm | 83% | 0.29 m |
+| 3 | 2 m/s | 415 s | 259 m | 0.50 m | 4.1 cm | 10 cm | 91% | 0.23 m |
+| 4 | 1 m/s | 728 s | 323 m | 1.49 m | 5.6 cm | 8.4 cm | 70% | 0.26 m |
 
-The map error is the distance from a map point to the nearest surface of the warehouse model. The flights mapped 39 to 43%
-of the surface of that model, which also counts faces that no camera can see, such as the outside of the walls.
+The map error is the distance from a map point to the nearest surface of the warehouse model. The flights mapped 43 to 46%
+of the surface of that model, which also counts faces that no camera can see, such as the outside of the walls. The gap is
+measured from the propeller tips with the true position.
 
 ![The map from above, colored by its error. Without the correction many racks and crates are 30 cm or more off, with it nearly all are close to 0 cm.][map-error]
 
-_Flight 2 from above, without the roof and the floor. Gray is the real warehouse. On the left, the heading had drifted, so the
+_An earlier flight, on 1 January, from above, without the roof and the floor. Gray is the real warehouse. On the left, the heading had drifted, so the
 map is turned a little. On the right, RTAB-Map has corrected the drift at places that the drone saw again._
 
 The [fixed route](#fixed-route) is shorter, so the position drifts less. One flight per row, on 25 December 2026 with earlier
@@ -146,13 +148,14 @@ RTAB-Map settings:
 | 2 m/s | 60 m | 0.23 m | 2.7 cm | 94% |
 | 1 m/s | 61 m | 0.86 m | 4.5 cm | 73% |
 
-**Known limit:** the explorer keeps 0.55 m away from obstacles, but the position can be further off than that, as in flight 2.
-On 25 December a drone hit a stack of pallets this way after 10 minutes in the air, with the position up to 0.9 m off. The
-OpenVINS settings are better now, but no flight since then lasted that long.
+**Known limit:** the explorer plans with 0.55 m between the propellers and every obstacle, but the real gap shrinks to 0.23 to
+0.29 m. The reason for the difference is not known yet.
 
-**Earlier versions:** of four full explorations on 1 January, one ended early because `explorer` crashed, and one landed with a
-bent map, because RTAB-Map had confused two places that look alike. Both causes are fixed. The next three all finished, with
-a median map error of 6.0 to 7.4 cm.
+**Earlier versions:** until 2 January, the color and depth images were blank whenever the drone faced diagonally, for about a
+fifth of each flight, because of the 3D model around the camera lens. On 25 December a drone hit a stack of pallets after 10
+minutes in the air, and on 2 January one passed 7 cm above another stack while its camera was blank. Of four full explorations
+on 1 January, one ended early because `explorer` crashed, and one landed with a bent map, because RTAB-Map had confused two
+places that look alike. All these causes except that of the 25 December crash, which is not certain, are fixed.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -246,6 +249,9 @@ flies to the best one.
 
 - Paths only cross cells that were seen to be free, with a margin of 0.55 m to obstacles and 0.2 m to unknown cells.
 - While flying, the path ahead is checked against new images. If something is in the way, the drone brakes and replans.
+- When RTAB-Map corrects the drift, the grid is rebuilt from stored depth images: old places move to where they really are
+  from the drone, and what the drone has just seen stays. This takes 2 s early in a flight and 7 to 9 s at the end. Without
+  `./dronectl map`, old obstacles stay where the drift has put them.
 - It is done when no place would show more than 12 m³ of new space.
 - The 1.2 m around the takeoff point is assumed to be free, because the camera cannot see it.
 - If the position is lost, the drone lands where it is.
@@ -297,6 +303,7 @@ TRIAL_BAG=stereo ./dronectl trial    # 18 MB per second; TRIAL_BAG=full adds col
 | `/camera/depth_image` | distance in meters (`32FC1`), same pixels and time as the color image |
 | `/camera/camera_info` | intrinsics |
 | `/vio/odometry` | pose from OpenVINS |
+| `/rtabmap/info`, `/rtabmap/mapGraph` | corrected poses from RTAB-Map to `explorer` |
 | `/explore/path` | path from `explorer` to `pilot` |
 | `/ground_truth` | true pose from Gazebo, only for measuring errors |
 
@@ -309,6 +316,7 @@ TRIAL_BAG=stereo ./dronectl trial    # 18 MB per second; TRIAL_BAG=full adds col
 | `ws/src/drone_mapping/drone_mapping/pilot.py` | takes off, follows a route or the paths from `explorer`, lands |
 | `ws/src/drone_mapping/drone_mapping/explorer.py` | exploration node |
 | `ws/src/drone_mapping/drone_mapping/voxel_map.py`, `explore.py` | grid map, choice of the next view, path search |
+| `ws/src/drone_mapping/drone_mapping/memory.py` | stored depth images, grid rebuilt after a drift correction |
 | `ws/src/drone_mapping/drone_mapping/vio_bridge.py` | PX4 IMU to OpenVINS, pose back to PX4 |
 | `ws/src/drone_mapping/drone_mapping/drone.py` | the drone model: x500 plus camera |
 | `ws/src/drone_mapping/launch/map.launch.py` | RTAB-Map and its settings |
@@ -321,7 +329,9 @@ TRIAL_BAG=stereo ./dronectl trial    # 18 MB per second; TRIAL_BAG=full adds col
 - All code uses ENU coordinates. PX4's NED frame only appears when messages are exchanged with PX4.
 - The OpenVINS position starts at zero where the drone starts, facing +x.
 - `explorer` works in the OpenVINS frame, the one the drone flies in, because the RTAB-Map frame jumps when a place is seen
-  again.
+  again. Corrections are therefore applied to old places and not to the drone.
+- Do not attach anything visible around the camera lens in `drone.py`. With the OAK-D Lite mesh there, Gazebo sent blank color
+  and depth images whenever the drone faced about 45° away from the axes of the world.
 - The racks look alike, so two different places can match in hundreds of points. `map.launch.py` therefore drops every match
   that contradicts the OpenVINS path (`Optimizer/Robust`). This only works with a realistic `odom_tf_linear_variance`: if it is
   too small, correct matches are dropped as well.
@@ -350,8 +360,8 @@ TRIAL_BAG=stereo ./dronectl trial    # 18 MB per second; TRIAL_BAG=full adds col
 - [x] Drift correction in the map when a place is seen again
 - [x] Choice of the next view and paths around obstacles
 - [x] Full exploration of the warehouse with return and landing
-- [ ] Position errors that always stay below the margin to obstacles
-- [ ] Explorations longer than 10 minutes
+- [x] Explorations longer than 10 minutes
+- [ ] The planned distance to obstacles also in the real flight
 - [ ] Depth noise like on a real OAK-D Lite
 
 See the [open issues](https://github.com/AbdillahHamzahAli/otonomus-drone-mapping/issues) for proposed features and known issues.

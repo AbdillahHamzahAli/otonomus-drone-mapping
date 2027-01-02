@@ -17,9 +17,9 @@
 <text x="1180.0" y="143.0" font-size="26" fill="#1e1e1e" text-anchor="middle">PX4 SITL</text>
 <text x="1180.0" y="174.0" font-size="19" fill="#343a40" text-anchor="middle">flies the</text>
 <text x="1180.0" y="199.0" font-size="19" fill="#343a40" text-anchor="middle">setpoints</text>
-<rect x="370" y="350" width="920" height="100" rx="20" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2.5"/>
-<text x="830.0" y="395.5" font-size="26" fill="#1e1e1e" text-anchor="middle">OpenVINS</text>
-<text x="830.0" y="426.5" font-size="19" fill="#343a40" text-anchor="middle">estimates the drone pose from the stereo images and the IMU, no GPS</text>
+<rect x="470" y="350" width="820" height="100" rx="20" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2.5"/>
+<text x="880.0" y="395.5" font-size="26" fill="#1e1e1e" text-anchor="middle">OpenVINS</text>
+<text x="880.0" y="426.5" font-size="19" fill="#343a40" text-anchor="middle">estimates the drone pose from the stereo images and the IMU, no GPS</text>
 <rect x="370" y="560" width="920" height="100" rx="20" fill="#99e9f2" stroke="#0c8599" stroke-width="2.5"/>
 <text x="830.0" y="605.5" font-size="26" fill="#1e1e1e" text-anchor="middle">RTAB-Map</text>
 <text x="830.0" y="636.5" font-size="19" fill="#343a40" text-anchor="middle">builds the colored 3D map and corrects it when a place is seen again</text>
@@ -41,17 +41,17 @@
 <polyline points="1066,185 944,185" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
 <polyline points="959.0,178.0 944,185 959.0,192.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="1005" y="211" font-size="19" fill="#1e1e1e" text-anchor="middle">position</text>
-<polyline points="495,346 495,244" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
-<polyline points="502.0,259.0 495,244 488.0,259.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="507" y="302" font-size="19" fill="#1e1e1e" text-anchor="start">drone pose</text>
+<polyline points="545,346 545,244" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="552.0,259.0 545,244 538.0,259.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="557" y="302" font-size="19" fill="#1e1e1e" text-anchor="start">drone pose</text>
 <polyline points="1125,346 1125,244" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
 <polyline points="1132.0,259.0 1125,244 1118.0,259.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="1113" y="302" font-size="19" fill="#1e1e1e" text-anchor="end">drone pose</text>
 <polyline points="1235,244 1235,346" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
 <polyline points="1228.0,331.0 1235,346 1242.0,331.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="1247" y="302" font-size="19" fill="#1e1e1e" text-anchor="start">IMU</text>
-<polyline points="254,400 366,400" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
-<polyline points="351.0,407.0 366,400 351.0,393.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="254,400 466,400" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="451.0,407.0 466,400 451.0,393.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="310" y="388" font-size="19" fill="#1e1e1e" text-anchor="middle">stereo</text>
 <polyline points="830,454 830,556" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
 <polyline points="823.0,541.0 830,556 837.0,541.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -62,4 +62,7 @@
 <polyline points="254,785 366,785" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="9 7"/>
 <polyline points="351.0,792.0 366,785 351.0,778.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="310" y="773" font-size="19" fill="#1e1e1e" text-anchor="middle">true pose</text>
+<polyline points="420,556 420,244" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="427.0,259.0 420,244 413.0,259.0" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="432" y="512" font-size="19" fill="#1e1e1e" text-anchor="start">corrected poses of old places</text>
 </svg>
