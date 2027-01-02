@@ -1,5 +1,12 @@
-"""Menjelajah gedung yang belum dikenal: membuat peta kotak dari depth, memilih tujuan, dan mengirim jalur ke pilot."""
+"""Menjelajah gedung yang belum dikenal: membuat peta kotak dari depth, memilih tujuan, dan mengirim jalur ke pilot.
+
+Kalau RTAB-Map berjalan, petanya disusun ulang setiap kali RTAB-Map mengoreksi drift. Tanpa RTAB-Map, drift dibiarkan.
+"""
+from concurrent.futures import ProcessPoolExecutor
 import math
+import multiprocessing
+import os
+import signal
 
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Path
@@ -8,6 +15,8 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.time import Time
+from rtabmap_msgs.msg import Info, MapGraph
+from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import Image
 from std_msgs.msg import Empty, String
 from tf2_ros import Buffer, TransformException, TransformListener
@@ -16,12 +25,20 @@ from .camera import load_camera
 from .drone import BASE_HEIGHT
 from .explore import Planner, path_blocked
 from .geometry import quat_to_matrix
+from .memory import add_frames, Correction, Frame, Memory, rebuild
 from .messages import LATCHED
 from .voxel_map import SIZE, VoxelMap
 
 PIXEL_STEP = 8          # satu sinar tiap 8 piksel, sekitar 11 cm pada jarak 6 m
 START_RADIUS = 1.2      # meter di sekitar titik lepas landas yang dianggap kosong; pastikan memang kosong
 IMAGE_TIMEOUT = 0.5     # detik menunggu posisi VIO untuk sebuah gambar
+MIN_SHIFT = 0.1         # meter; koreksi yang menggeser peta kurang dari ini diabaikan (setengah kotak)
+
+
+def prepare_worker():
+    """Proses penyusun peta: mengalah pada kendali terbang, dan ikut berhenti bersama induknya, bukan karena Ctrl+C."""
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    os.nice(5)
 
 
 class Explorer(Node):
@@ -37,8 +54,15 @@ class Explorer(Node):
                                      (v.ravel() - self.camera.center[1]) / self.camera.focal, np.ones(u.size)])
 
         self.voxels = VoxelMap()
+        self.memory = Memory()
+        self.nodes = {}             # titik graf RTAB-Map: id -> (stamp, posisi, rotasi) di odom
+        self.correction = None      # koreksi terbaru yang belum diperiksa
+        self.rebuild = None         # (future, koreksi, jumlah gambar, geseran, waktu mulai) selama peta disusun ulang
+        # Proses lain, bukan thread: thread berebut waktu dengan pengecekan jalur
+        self.worker = ProcessPoolExecutor(1, multiprocessing.get_context('spawn'), prepare_worker)
         self.image = None
         self.home = None
+        self.takeoff = None         # (stamp, posisi) saat mulai, sebelum dikoreksi
         self.path = None            # titik rapat sepanjang jalur yang sedang diterbangi
         self.ready = False          # pilot melayang dan menunggu jalur
         self.look_around = [2 * math.pi / 3, -2 * math.pi / 3, 0.0]    # putaran pertama, arah hadap
@@ -51,6 +75,8 @@ class Explorer(Node):
         self.tf_listener = TransformListener(self.tf, self)
         self.create_subscription(Image, '/camera/depth_image', self.on_depth, qos_profile_sensor_data)
         self.create_subscription(String, 'pilot_state', self.on_state, LATCHED)
+        self.create_subscription(Info, '/rtabmap/info', self.on_node, 10)
+        self.create_subscription(MapGraph, '/rtabmap/mapGraph', self.on_graph, 10)
         self.path_pub = self.create_publisher(Path, 'explore/path', 10)
         self.finished_pub = self.create_publisher(Empty, 'explore/finished', 10)
         self.create_timer(0.1, self.tick)
@@ -90,11 +116,59 @@ class Explorer(Node):
         depth = np.frombuffer(msg.data, np.float32).reshape(msg.height, msg.width)[self.pixels].astype(float)
         origin, rotation = self.camera.pose_in_world(*pose)
         self.voxels.integrate(origin, self.rays @ rotation.T, depth)
+        self.memory.add(Frame(stamp.nanoseconds * 1e-9, origin, rotation, depth.astype(np.float32)))
+
+    # --- Koreksi drift dari RTAB-Map ---
+
+    def on_node(self, msg):
+        """Titik baru di graf: ingat posisinya menurut VIO."""
+        stamp = Time.from_msg(msg.header.stamp)
+        pose = self.pose(stamp)
+        if pose is not None:
+            self.nodes[msg.ref_id] = (stamp.nanoseconds * 1e-9, *pose)
+
+    def on_graph(self, msg):
+        poses = np.array([[p.position.x, p.position.y, p.position.z,
+                           p.orientation.x, p.orientation.y, p.orientation.z, p.orientation.w] for p in msg.poses])
+        if not len(poses):
+            return
+        t, q = msg.map_to_odom.translation, msg.map_to_odom.rotation
+        optimized = dict(zip(msg.poses_id, zip(poses[:, :3], Rotation.from_quat(poses[:, 3:]).as_matrix())))
+        self.correction = Correction.from_graph(optimized, self.nodes, (np.array([t.x, t.y, t.z]),
+                                                                        quat_to_matrix([q.w, q.x, q.y, q.z])))
+
+    def takeoff_space(self, correction):
+        """Argumen mark_free untuk ruang di sekitar titik lepas landas."""
+        stamp, position = self.takeoff
+        center = correction.apply(stamp, position)
+        return center, START_RADIUS, center[2] - position[2] - BASE_HEIGHT, center[2] + 0.8
+
+    def correct(self):
+        """Susun ulang peta di latar belakang, lalu tukar setelah selesai."""
+        if self.rebuild is None:
+            correction, self.correction = self.correction, None
+            if correction is None or self.takeoff is None:
+                return
+            shift = self.memory.shift(correction)
+            if shift > MIN_SHIFT:
+                frames = list(self.memory.frames)
+                future = self.worker.submit(rebuild, self.rays, frames, correction, self.takeoff_space(correction))
+                self.rebuild = future, correction, len(frames), shift, self.now()
+        elif self.rebuild[0].done():
+            future, correction, count, shift, started = self.rebuild
+            voxels, self.rebuild = future.result(), None
+            add_frames(voxels, self.rays, self.memory.frames[count:], correction)   # yang dilihat selama menyusun ulang
+            self.voxels, self.memory.correction = voxels, correction
+            self.home = correction.apply(*self.takeoff)
+            self.get_logger().info(f'peta dikoreksi: {count} gambar, geseran sampai {shift:.2f} m, '
+                                   f'titik awal bergeser {np.linalg.norm(self.home - self.takeoff[1]):.2f} m, '
+                                   f'{self.now() - started:.1f} s')
 
     # --- Alur ---
 
     def tick(self):
         self.integrate()
+        self.correct()
         pose = self.pose(Time())
         if pose is None:
             return
@@ -109,7 +183,8 @@ class Explorer(Node):
     def next_goal(self, position, yaw):
         if self.home is None:
             self.home, self.started = position, self.now()
-            self.voxels.mark_free(position, START_RADIUS, -BASE_HEIGHT, position[2] + 0.8)
+            self.takeoff = self.started, position
+            self.voxels.mark_free(*self.takeoff_space(Correction()))
         if self.look_around:
             self.send([position, position], self.look_around.pop(0))
             return

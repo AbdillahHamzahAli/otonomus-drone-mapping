@@ -16,6 +16,7 @@ class VoxelMap:
         self.shape = tuple(np.round(EXTENT / SIZE).astype(int))
         self.evidence = np.zeros(self.shape, np.int8)
         self.known = np.zeros(self.shape, bool)
+        self._slot = np.zeros(self.evidence.size, np.int32)     # bantuan untuk _unique
 
     @property
     def occupied(self):
@@ -30,10 +31,11 @@ class VoxelMap:
     def inside(self, cells):
         return ((cells >= 0) & (cells < self.shape)).all(axis=-1)
 
-    def _index(self, points):
-        cells = self.cells(points)
-        cells = cells[self.inside(cells)]
-        return np.unique(np.ravel_multi_index(cells.T, self.shape))
+    def _unique(self, index):
+        """Seperti np.unique tetapi tanpa mengurutkan: dari nomor yang sama, yang ditulis terakhir yang dipakai."""
+        number = np.arange(len(index), dtype=np.int32)
+        self._slot[index] = number
+        return index[self._slot[index] == number]
 
     def mark_free(self, center, radius, bottom, top):
         """Tabung yang dianggap kosong, untuk ruang di sekitar titik lepas landas yang tidak terlihat kamera."""
@@ -48,14 +50,27 @@ class VoxelMap:
         """directions: (n, 3) di dunia untuk kedalaman 1 m sepanjang sumbu kamera; depth: (n,), inf = tidak ada pantulan."""
         length = np.linalg.norm(directions, axis=1)
         distance = np.where(np.isnan(depth), 0, depth) * length
-        unit = directions / length[:, None]
         hit = (distance > 0) & (distance <= MAX_RANGE)
         steps = np.arange(SIZE / 4, MAX_RANGE, SIZE / 2)
         ray, step = np.nonzero(steps[None, :] < np.minimum(distance, MAX_RANGE)[:, None] - SIZE / 2)
+        # Dalam satuan kotak dan presisi tunggal: sekitar 270 ribu titik per gambar
+        start = ((origin - ORIGIN) / SIZE).astype(np.float32)
+        unit = (directions / (length[:, None] * SIZE)).astype(np.float32)
+        solid = self._index(start, unit[hit], distance[hit].astype(np.float32))
+        free = self._index(start, unit[ray], steps.astype(np.float32)[step])
+        self._slot[free] = 0
+        self._slot[solid] = 1
+        free = free[self._slot[free] == 0]
         flat_evidence, flat_known = self.evidence.reshape(-1), self.known.reshape(-1)
-        free = self._index(origin + unit[ray] * steps[step, None])
-        solid = self._index(origin + unit[hit] * distance[hit, None])
-        free = np.setdiff1d(free, solid, assume_unique=True)
         flat_evidence[free] = np.maximum(flat_evidence[free] - MISS, LIMITS[0])
         flat_evidence[solid] = np.minimum(flat_evidence[solid] + HIT, LIMITS[1])
         flat_known[free] = flat_known[solid] = True
+
+    def _index(self, start, unit, distance):
+        """Nomor kotak (tanpa yang berulang) di titik start + unit * distance, dalam satuan kotak."""
+        index, inside = 0, True
+        for axis, size in enumerate(self.shape):
+            along = unit[:, axis] * distance + start[axis]
+            inside = inside & (along >= 0) & (along < size)
+            index = index * size + along.astype(np.int32)
+        return self._unique(index[inside])
